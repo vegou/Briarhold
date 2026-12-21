@@ -1,0 +1,39 @@
+# The Pale Ledger: a speedrun time signed in the game opens an issue titled "[speedrun] ...".
+# This checks the entry in it, adds it to scores.json and closes the issue.
+name: Pale Ledger
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: pale-ledger
+  cancel-in-progress: false
+jobs:
+  record:
+    if: startsWith(github.event.issue.title, '[speedrun]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the entry and add it
+        id: add
+        env:
+          BODY: ${{ github.event.issue.body }}
+          AUTHOR: ${{ github.event.issue.user.login }}
+        run: node .github/speedrun.mjs
+      - name: Commit the ledger
+        if: steps.add.outputs.ok == 'yes'
+        env:
+          LINE: ${{ steps.add.outputs.line }}
+        run: |
+          git config user.name "pale-ledger"
+          git config user.email "pale-ledger@users.noreply.github.com"
+          git add scores.json
+          git commit -m "Pale Ledger: $LINE"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+      - name: Answer and close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MSG: ${{ steps.add.outputs.msg }}
+        run: gh issue close ${{ github.event.issue.number }} --repo ${{ github.repository }} --comment "$MSG"
