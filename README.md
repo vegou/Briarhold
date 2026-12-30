@@ -1,3 +1,3 @@
 # Rootlorn
 
-Enter the dungeon under: **https://vegou.github.io/rootlorn/**
+Enter the dungeon under: **https://vegou.github.io/briarhold/**
